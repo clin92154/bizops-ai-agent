@@ -1,0 +1,24 @@
+flowchart TB
+    W[Web application] --> API
+    subgraph B[FastAPI backend boundary]
+      API[API router and validation] --> AUTH[Authentication and authorization]
+      AUTH --> G[LangGraph orchestrator]
+      G --> SQL[SQL service]
+      G --> RAG[RAG service]
+      G --> MCP[MCP client service]
+      SQL --> SG[SQL guard and executor]
+      RAG --> ACL[Document access filter]
+      MCP --> TP[Tool policy]
+      G --> EV[Evidence and response validator]
+      G --> ST[State and checkpoint repository]
+      G --> LL[LLM adapter]
+      SQL --> LL
+      RAG --> LL
+      G -.-> O[Telemetry and audit]
+    end
+    SG -->|Read only / RLS| DB[(PostgreSQL and pgvector)]
+    ACL -->|Scoped retrieval| DB
+    ST -->|Runtime role| DB
+    O -->|Redacted audit metadata| DB
+    TP --> MS[MCP server]
+    LL --> LP[LLM provider]

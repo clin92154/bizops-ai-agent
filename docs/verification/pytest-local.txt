@@ -1,0 +1,33 @@
+ssssssss.............................................                    [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.5-final-0 ________________
+
+Name                                    Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------
+app/__init__.py                             0      0   100%
+app/core/__init__.py                        0      0   100%
+app/core/config.py                         31      1    97%   41
+app/core/database.py                       11      2    82%   15-16
+app/core/errors.py                         17      0   100%
+app/main.py                                66      4    94%   29-31, 62
+app/modules/__init__.py                     0      0   100%
+app/modules/analytics/__init__.py           0      0   100%
+app/modules/analytics/dependencies.py       8      1    88%   8
+app/modules/analytics/models.py            41      0   100%
+app/modules/analytics/repository.py        33     22    33%   29, 34-40, 44-45, 50-51, 57-64, 67-68
+app/modules/analytics/router.py            21      0   100%
+app/modules/analytics/schemas.py           30      0   100%
+app/modules/analytics/service.py           43      2    95%   24-25
+app/modules/identity/__init__.py            0      0   100%
+app/modules/identity/dependencies.py       22      1    95%   15
+app/modules/identity/models.py             36      0   100%
+app/modules/identity/repository.py         26     12    54%   17, 20-22, 25-37
+app/modules/identity/router.py             11      0   100%
+app/modules/identity/schemas.py            14      0   100%
+app/modules/identity/service.py            15      0   100%
+app/security/__init__.py                    0      0   100%
+app/security/jwt.py                        19      1    95%   25
+app/security/password.py                   15      0   100%
+---------------------------------------------------------------------
+TOTAL                                     459     46    90%
+45 passed, 8 skipped in 4.30s

@@ -1,0 +1,11 @@
+flowchart TB
+    U[Business user] -->|HTTPS| W
+    subgraph S[BizOps AI system boundary]
+      W[Web application - React and TypeScript] -->|HTTPS REST or SSE| B[Backend - FastAPI and LangGraph]
+      B -->|SQL scoped roles| D[(PostgreSQL and pgvector)]
+      B -->|MCP over HTTP| M[MCP business tool server - Python]
+    end
+    B -->|HTTPS inference and embeddings| L[LLM provider]
+    M -->|REST read-only| E[Mock ERP / POS]
+    classDef inside fill:#438dd5,stroke:#1168bd,color:#fff
+    class W,B,D,M inside

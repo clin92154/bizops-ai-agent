@@ -1,0 +1,77 @@
+name: bizops-ai
+x-db-config: &db-config
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_NAME: ${DB_NAME:-bizops_dev}
+x-runtime-config: &runtime-config
+  <<: *db-config
+  APP_ENV: ${APP_ENV:-development}
+  IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
+  READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
+  JWT_SECRET: ${JWT_SECRET:?required}
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bizops_migrator
+      POSTGRES_DB: ${DB_NAME:-bizops_dev}
+      POSTGRES_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
+      READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bizops_migrator -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [internal]
+  migrate:
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+  backend:
+    build: {context: ./backend, target: runtime}
+    environment: *runtime-config
+    ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+  seed:
+    profiles: [tools]
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      APP_ENV: ${APP_ENV:-development}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?required}
+    command: ["python", "-m", "scripts.seed"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [internal]
+  test:
+    profiles: [test]
+    build: {context: ./backend, target: test}
+    environment:
+      <<: *runtime-config
+      RUN_PG_TESTS: "1"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?required}
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/integration"]
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [internal]
+volumes:
+  pgdata:
+networks:
+  internal:

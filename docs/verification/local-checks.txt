@@ -1,0 +1,9 @@
+Environment: Python 3.13.5; preinstalled dependencies (see requirements.txt). Docker, PostgreSQL server, psycopg and Ruff were unavailable; pip could not resolve the missing psycopg package in this environment.
+PASS: pytest -q --cov=app --cov-report=term-missing -> 45 passed, 8 skipped, 90% statement coverage.
+PASS: alembic upgrade head --sql (offline PostgreSQL dialect, no database).
+PASS: alembic downgrade 0001_foundation:base --sql (offline, no database).
+PASS: SQLAlchemy PostgreSQL dialect compilation of 11 tables including cross-schema FK.
+PASS: Python compileall (app, scripts, tests, migrations).
+PASS: actual local Uvicorn HTTP /health/live -> 200; /openapi.json -> 200, 8 paths; /health/ready -> 503 as expected without DB.
+PASS: Markdown relative file links resolved; YAML parsed using PyYAML (syntax only, not Docker/Actions validation).
+PENDING: dependency install on Python 3.12, Docker Compose build/start, live migration, seed, real PostgreSQL integration and RLS, Ruff, remote CI, Mermaid rendering in GitHub.

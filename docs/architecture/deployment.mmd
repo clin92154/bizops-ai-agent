@@ -1,0 +1,14 @@
+flowchart TB
+    U[User browser] -->|HTTPS 443| N
+    subgraph V[Cloud VPC - optional single Linux VM]
+      subgraph D[Docker Compose network]
+        N[Nginx - serves React and proxies API] -->|8000 internal| B[FastAPI container]
+        B -->|5432 internal| P[(PostgreSQL / pgvector container)]
+        B -->|8001 internal| M[MCP server container]
+        P --- VOLUME[(Persistent volume)]
+        M -->|Internal REST| E[Mock ERP / POS container]
+      end
+    end
+    B -->|HTTPS outbound| L[LLM provider]
+    CI[GitHub Actions - test and build] -.->|Approved deployment only| N
+    VOLUME -.-> BACKUP[(Separate backup location)]

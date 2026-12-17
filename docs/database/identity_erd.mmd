@@ -1,0 +1,36 @@
+erDiagram
+    USERS ||--o{ USER_ROLES : assigned
+    ROLES ||--o{ USER_ROLES : identifies
+    ROLES ||--o{ ROLE_PERMISSIONS : grants
+    PERMISSIONS ||--o{ ROLE_PERMISSIONS : identifies
+    USERS ||--o{ USER_STORE_ACCESS : authorized
+    STORES ||--o{ USER_STORE_ACCESS : scoped
+    USERS {
+        bigint user_id PK
+        varchar email UK
+        text password_hash
+        boolean is_active
+    }
+    ROLES {
+        bigint role_id PK
+        varchar role_name UK
+    }
+    PERMISSIONS {
+        bigint permission_id PK
+        varchar permission_name UK
+    }
+    USER_ROLES {
+        bigint user_id PK,FK
+        bigint role_id PK,FK
+    }
+    ROLE_PERMISSIONS {
+        bigint role_id PK,FK
+        bigint permission_id PK,FK
+    }
+    USER_STORE_ACCESS {
+        bigint user_id PK,FK
+        bigint store_id PK,FK
+    }
+    STORES {
+        bigint store_id PK
+    }

@@ -1,0 +1,36 @@
+erDiagram
+    STORES ||--o{ ORDERS : receives
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : sold_as
+    ORDERS ||--o{ REFUNDS : has
+    STORES {
+        bigint store_id PK
+        varchar store_name
+        varchar region
+    }
+    PRODUCTS {
+        bigint product_id PK
+        varchar product_name
+        varchar category
+        numeric current_price
+    }
+    ORDERS {
+        bigint order_id PK
+        bigint store_id FK
+        timestamptz ordered_at
+        varchar status
+    }
+    ORDER_ITEMS {
+        bigint order_item_id PK
+        bigint order_id FK
+        bigint product_id FK
+        integer quantity
+        numeric unit_price
+        numeric discount_amount
+    }
+    REFUNDS {
+        bigint refund_id PK
+        bigint order_id FK
+        numeric refund_amount
+        timestamptz refunded_at
+    }

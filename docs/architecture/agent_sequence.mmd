@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor U as Store manager
+    participant W as React
+    participant B as FastAPI / LangGraph
+    participant L as LLM provider
+    participant D as PostgreSQL
+    participant M as MCP server
+    participant E as Mock ERP/POS
+    U->>W: Why did revenue fall?
+    W->>B: Analysis request + access token
+    B->>B: Authenticate and derive store scope
+    B->>L: Minimized context and tool schemas
+    L-->>B: Typed intent and tool plan
+    B->>B: Validate plan and SQL
+    B->>D: Scoped read-only analytics query
+    D-->>B: Sales metrics and provenance
+    opt Inventory evidence required
+        B->>M: Authorized inventory tool request
+        M->>E: Scoped read-only query
+        alt Successful
+            E-->>M: Inventory + as-of timestamp
+            M-->>B: Structured evidence
+        else Timeout or failure
+            M-->>B: Structured error
+            B->>B: Bounded safe retry or mark unavailable
+        end
+    end
+    opt Policy evidence required
+        B->>D: Authorized vector retrieval
+        D-->>B: Document snippets and versions
+    end
+    B->>B: Compute metrics and validate evidence
+    B->>L: Evidence and structured response schema
+    L-->>B: Draft narrative
+    B->>B: Validate numbers, citations and limitations
+    B->>D: Persist run and checkpoint metadata
+    B-->>W: Validated success / partial / error response
+    W-->>U: Facts, estimates, hypotheses, recommendations

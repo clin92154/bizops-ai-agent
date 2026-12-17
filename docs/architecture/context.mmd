@@ -1,0 +1,10 @@
+flowchart TB
+    M[Store manager / analyst] -->|Ask questions and review evidence| B[BizOps AI]
+    A[System administrator] -->|Manage users and access| B
+    B -->|Read inventory and POS data| E[Mock ERP / POS]
+    B -->|Inference and embeddings| L[LLM provider]
+    K[Approved synthetic policy documents] -->|Import documents| B
+    classDef external fill:#e5e7eb,stroke:#64748b,color:#111827
+    classDef system fill:#1168bd,stroke:#08427b,color:#fff
+    class E,L,K external
+    class B system
