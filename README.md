@@ -1,7 +1,7 @@
 # BizOps AI — Enterprise Business Intelligence & Decision Agent
 
 > **Milestone 02 · Backend Foundation v0.2.0**  
-> Unit 01 architecture baseline preserved. 45 local tests passed, 8 PostgreSQL tests skipped, 90% app statement coverage. **Docker / PostgreSQL integration / GitHub CI not verified; production NO-GO.** All data is synthetic.
+> Unit 01 architecture baseline preserved. **Foundation GO:** [Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) passed on 2026-12-17: 45 unit/API + 8 real PostgreSQL integration tests (53 total), 90% unit/API app statement coverage. Docker, migration, seed and HTTP readiness verified. **Production NO-GO.** All data is synthetic.
 
 BizOps AI is a production-oriented portfolio project for governed retail analytics. The long-term goal is an evidence-backed Agent using SQL, RAG and MCP; this milestone delivers a controlled analytics API before adding any LLM. No business write or arbitrary SQL endpoint.
 
@@ -105,7 +105,7 @@ If migration failed, check the `migrate` log and correct provisioning/config rat
 | [Security design](docs/SECURITY_DESIGN.md) | Role isolation, JWT, RLS boundary, threats |
 | [Backend design](docs/BACKEND_DESIGN.md) | Module architecture, DI, transactions, deployment |
 | [Test plan](docs/TEST_PLAN.md) | Unit, real PG, network, security gates |
-| [Test report](docs/TEST_REPORT.md) | Actual local evidence and outstanding checks |
+| [Test report](docs/TEST_REPORT.md) | Local and remote CI evidence; outstanding production checks |
 | [ADR index](docs/adr/README.md) | Original eight + three new decisions |
 | [Learning tracker](docs/learning/TRACKER.md) | Unit 01 & 02 theory progress |
 | [Unit 02 review](docs/learning/UNIT02_BACKEND_DATABASE.md) | Django bridge, interview and implementation review |
@@ -117,9 +117,9 @@ Unit 01 is historical target architecture. M02 documents and implemented source 
 | Milestone | Status |
 |---|---|
 | M01 — System design | Architecture candidate delivered |
-| M02 — Backend and DB | Source delivered; unit gate passed; real PG/Docker/CI gate pending |
-| M03 — AI agent | Next after foundation integration |
+| M02 — Backend and DB | Foundation accepted; 53 tests passed in CI |
+| M03 — AI agent | Next — Unit 03 Part A learning |
 | M04 — RAG and MCP | Planned |
 | M05 — Production engineering | Planned |
 
-GitHub Actions workflow defines required candidate checks; no remote run is claimed. Configure branch protection/required checks manually after workflow passes. No production deployment or benchmark is claimed.
+[Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) verified commit `8d1f467`. Configure branch protection/required checks manually if needed; enforcement is not verified. No production deployment or benchmark is claimed.

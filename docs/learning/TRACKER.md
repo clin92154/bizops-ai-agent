@@ -1,6 +1,6 @@
 # Learning tracker
 
-Theory and written quizzes only; not a certification or implementation completion metric. Unit 01 architecture baseline preserved.
+Learning scores reflect theory and written quizzes only, not certification or implementation completion. Implementation acceptance is tracked separately. Unit 01 architecture baseline preserved.
 
 | Unit 01 part | Score |
 |---|---:|
@@ -24,9 +24,9 @@ Theory and written quizzes only; not a certification or implementation completio
 | Unit | Learning | Implementation |
 |---|---|---|
 | 01 System Design | Complete | Design baseline |
-| 02 Backend and Database | Complete | Foundation source; 45 local tests pass, actual PG gate pending |
-| 03 AI Agent | Next | Not started |
+| 02 Backend and Database | Complete | Foundation GO; [CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656): 53 tests passed (45 unit/API, 8 real PG), 90% unit/API coverage |
+| 03 AI Agent | Part A starting | Not started |
 | 04 RAG and MCP | Not started | Reserved schemas only |
 | 05 Production Engineering | Not started | No production deployment |
 
-Theory completion: 2/5 units (40%, equally weighted); no claim of 40% implementation. Next: run local Compose and integration gate, then model adapter and tool calling.
+Theory completion: 2/5 units (40%, equally weighted); no claim of 40% implementation. M02 closed 2026-12-17; production NO-GO. Next: Unit 03 Part A — LLM API, tokens, temperature and context window; then model adapter and tool calling. Unit 03 quiz results and implementation remain pending.
