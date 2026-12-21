@@ -10,3 +10,5 @@ dist/
 .coverage
 *.log
 .DS_Store
+
+.ruff_cache/

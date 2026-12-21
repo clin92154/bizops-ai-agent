@@ -45,3 +45,28 @@ Exact local pytest output: [pytest-local.txt](verification/pytest-local.txt). [M
 ## Reproduce / triage
 
 Follow root README. Run in a fresh test Compose project, verify migration and seed, then run `test` service. If a test fails, inspect `docker compose ps -a`, backend and DB logs, service DNS/TCP, migration state and grants; do not weaken RLS or use the migrator for API access to make tests pass. The first remote gate passed as documented above. Re-run the checks after implementation changes; record actual run links, test counts and deployment artifacts.
+
+---
+
+# M03 Agent Foundation v0.3.0 — 2026-12-21
+
+## Local verified evidence
+
+Base GitHub main commit `feab1987060de49a343e2d90c3d38df8d5fc96bc`. Actual local snapshot plus v0.3 changes. Python 3.12.16; PostgreSQL 16.2 temporary isolated local server (pgserver package used for testing only, not runtime dependency); Fake provider. Docker CLI unavailable locally, thus container CI separate. Seeded Unit 02 revision 0001 before upgrading to 0002, provisioning runtime role without altering old credentials. No secrets or raw prompts included in logs.
+
+| Check | Status / result |
+|---|---|
+| Ruff | PASS |
+| Unit/API + Golden Evaluation | 82 passed (includes 45 baseline; 8 fake intent/tool cases), 75% app statement coverage |
+| Alembic SQL generation | PASS (0001→0002 and fresh head) |
+| Real PostgreSQL integration, worker stopped | 19 passed; one live-only test intentionally skipped |
+| Separate actual Uvicorn + Worker HTTP smoke | 1 passed (11 deselected); 202→completed with 440.00 TWD, actual DB/worker |
+| Worker metrics | completed=1, new claim=1, model ok=1 in isolated worker process |
+| Total distinct passing tests | 102 |
+| GitHub Actions / Docker Compose | pending remote verification |
+| Real OpenAI provider | mocked SDK contract checked; no live key/call or fee |
+| Production | NO-GO, see gate limitations |
+
+Verified authorization (403/404 and no execution), DB role SQLSTATE 42501, concurrent same-key submit + SKIP LOCKED claim, lease expiry/fenced old worker, replay of saved immutable evidence, preferences, absent/zero baseline, retries, expiry, original business RLS and fixed metrics. First local integration attempt had a process-lifetime issue (DB stopped across sandbox commands); second exposed local HTTP proxy initialization; isolated same-command PG/API and trust_env=False local smoke resolved both, then passed. Dependencies emit Starlette and LangGraph pending-deprecation warnings, no test failures. No production SLO benchmark, real model eval, backup/restore, load/security scanning, arbitrary tool write or RAG/MCP claimed.
+
+Local status: **Foundation GO** for the tested fake-provider/read-only scope. Release/CI acceptance pending remote result; no production approval.

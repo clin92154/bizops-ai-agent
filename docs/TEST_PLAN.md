@@ -37,3 +37,6 @@ Goal: verifiable, reproducible foundation for Unit 03. Test isolated synthetic d
 - Production: requires deployment/security review, TLS, rate limiting, secret management, vulnerability scan, E2E, load, observability, backup/restore and UAT. M02 is not production ready.
 
 References: [pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html), [FastAPI testing](https://fastapi.tiangolo.com/tutorial/testing/), [dependency override](https://fastapi.tiangolo.com/advanced/testing-dependencies/), [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+## v0.3 Agent verification
+[Evaluation Plan](EVALUATION_PLAN.md) adds schema/plan validation, fixed provider cases, real LangGraph, real PostgreSQL upgrade, queue claim concurrency, stale worker fencing, stored evidence uniqueness, owner ACL, bounded retries, preference isolation, and separate live API/worker smoke. CI requires both original and new suites.

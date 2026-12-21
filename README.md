@@ -1,18 +1,21 @@
 # BizOps AI — Enterprise Business Intelligence & Decision Agent
 
-> **Milestone 02 · Backend Foundation v0.2.0**  
-> Unit 01 architecture baseline preserved. **Foundation GO:** [Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) passed on 2026-12-17: 45 unit/API + 8 real PostgreSQL integration tests (53 total), 90% unit/API app statement coverage. Docker, migration, seed and HTTP readiness verified. **Production NO-GO.** All data is synthetic.
+> **Milestone 03 · Agent Foundation v0.3.0**
+> Unit 01 design and Unit 02 verified backend preserved. Local acceptance: 82 unit/API/eval + 19 real PostgreSQL integration + 1 separate HTTP/worker smoke = **102 passed**. GitHub Actions verification: see [Test Report](docs/TEST_REPORT.md). **Production NO-GO**. All fixtures synthetic.
 
-BizOps AI is a production-oriented portfolio project for governed retail analytics. The long-term goal is an evidence-backed Agent using SQL, RAG and MCP; this milestone delivers a controlled analytics API before adding any LLM. No business write or arbitrary SQL endpoint.
+BizOps AI is a production-oriented portfolio project for governed retail analytics. v0.3.0 provides a durable, asynchronous LangGraph Agent for read-only net revenue and comparable periods. Fake model is default (zero API-key requirement); OpenAI is opt-in. Fixed business tools, explicit scope, fresh authorization, evidence, bounded runtime, PostgreSQL checkpoints and idempotency. No arbitrary SQL, business writes, RAG/MCP or production claims.
 
 ```mermaid
 flowchart LR
-    C[API client] --> F[FastAPI]
-    F --> I[Identity module - ORM]
-    F --> A[Analytics module - fixed SQL]
-    I -->|identity reader| P[(PostgreSQL)]
-    A -->|analytics reader and RLS| P
-    M[Alembic and optional seed] --> P
+  C[Client] --> A[FastAPI]
+  A --> R[(PostgreSQL runtime)]
+  W[Durable Worker] --> R
+  W --> G[LangGraph]
+  G --> M[Fake / OpenAI]
+  G --> T[Fixed sales tool]
+  T --> I[Fresh identity and store authorization]
+  T --> B[(business reader and RLS)]
+  G --> O[Metrics and optional traces]
 ```
 
 ## Quick start — Windows PowerShell / Linux
@@ -31,7 +34,10 @@ docker compose up -d --build --wait --wait-timeout 180 backend
 # 3. Seed once on a fresh migrated database (nonempty DB refused)
 docker compose run --rm --build seed
 
-# 4. Inspect status
+# 4. Start the background Agent worker
+docker compose up -d --build worker
+
+# 5. Inspect status
 docker compose ps -a
 Invoke-RestMethod http://127.0.0.1:8000/health/live
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
@@ -43,8 +49,32 @@ On Linux/macOS, use `curl --fail http://127.0.0.1:8000/health/ready`. Open **htt
 
 1. In Swagger UI, expand `POST /api/v1/auth/login`, Try it out, email `manager@example.test`, password = local `DEMO_PASSWORD` in `.env`.
 2. Copy the returned access token (keep private) into Swagger Authorize. Call `GET /api/v1/stores` and use the returned Taipei `store_id`.
-3. Call `GET /api/v1/analytics/sales` with that ID, `start=2026-11-01`, `end=2026-12-01`. Expected demo net_sales = `440.00` TWD, order_count = 2, AOV = `295.00`. This is the golden fixture expectation, not a previously verified live response.
+3. Call `GET /api/v1/analytics/sales` with that ID, `start=2026-11-01`, `end=2026-12-01`. Expected demo net_sales = `440.00` TWD, order_count = 2, AOV = `295.00`. This golden fixture was verified in the local PostgreSQL test and Agent HTTP smoke.
 4. Try an unauthorized store ID: expect 403. Login as `analyst@example.test` to see both demo stores; `admin@example.test` has no analytics permission. All three use the generated local demo password. No admin management API yet.
+
+### Try the Agent (no API key required)
+
+1. Login as the demo manager; use Swagger Authorize. POST `/api/v1/conversations` to create a conversation.
+2. POST `/api/v1/agent/runs` with an `Idempotency-Key` header (e.g. demo-001, unique per new request). Use a store ID from /stores and the returned conversation ID:
+
+```json
+{"conversation_id":"<returned UUID>","question":"台北門市營收","store_id":1,"start":"2026-11-01","end":"2026-12-01"}
+```
+
+3. 202 means durable acceptance, not a finished task. GET /api/v1/agent/runs/{run_id} until terminal. Expected completed result: net_sales 440.00 TWD with evidence and source. Check status, period and evidence. For unknown intent or missing comparison baseline, status is insufficient_data. Unauthorized store 403; another owner's run 404.
+4. GET/PUT/DELETE /api/v1/agent/preferences (summary/table) controls explicit cross-thread display preference.
+
+To opt in to a supported real model, set LLM_PROVIDER=openai, OPENAI_MODEL and OPENAI_API_KEY privately in .env, then recreate worker. This sends the bounded question to the provider; evaluate and approve data policy/cost before use. Real model behavior is not live-verified by the default tests.
+
+### Upgrade an existing v0.2 development database
+
+Back up valuable data first. Keep the same DB volume/project and old credentials. Generate only the new secret:
+```powershell
+python scripts/add_runtime_secret.py
+docker compose up -d --build --wait --wait-timeout 180 backend
+docker compose up -d --build worker
+```
+Provision-runtime creates the dedicated role before Alembic 0002; it refuses privileged roles and never rotates an existing password. Do not re-seed a nonempty database or use down -v. If upgrading an already-running environment, stop old Worker first, check migration and readiness; production requires controlled maintenance, secret provisioning, backup and review.
 
 Health URLs: `/health/live`, `/health/ready`. API contract: [docs/API_DESIGN.md](docs/API_DESIGN.md). Avoid posting token or `.env` contents in screenshots or issue reports.
 
@@ -55,7 +85,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest tests/unit -q --cov=app --cov-report=term-missing
+python -m pytest tests/unit tests/eval -q --cov=app --cov-report=term-missing
 ruff check app tests scripts migrations
 alembic upgrade head --sql
 cd ..
@@ -70,6 +100,9 @@ python scripts/init_env.py --test --output .env.test
 docker compose -p bizops-unit02-test --env-file .env.test up -d --build --wait --wait-timeout 180 backend
 docker compose -p bizops-unit02-test --env-file .env.test run --rm --build seed
 docker compose -p bizops-unit02-test --env-file .env.test run --rm --build test
+# Direct claim/recovery tests run with worker stopped; then use separate live smoke
+docker compose -p bizops-unit02-test --env-file .env.test up -d --build worker
+docker compose -p bizops-unit02-test --env-file .env.test run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration/test_agent_postgres.py -k test_live_agent_http_worker
 ```
 
 The generator sets APP_ENV=test, DB_NAME=bizops_test and BACKEND_PORT=8001; the separate project name separates networks/volumes. Do not export conflicting DB environment variables in your shell. Run seed once. To clean up only the **disposable test** project after reviewing results:
@@ -106,11 +139,15 @@ If migration failed, check the `migrate` log and correct provisioning/config rat
 | [Backend design](docs/BACKEND_DESIGN.md) | Module architecture, DI, transactions, deployment |
 | [Test plan](docs/TEST_PLAN.md) | Unit, real PG, network, security gates |
 | [Test report](docs/TEST_REPORT.md) | Local and remote CI evidence; outstanding production checks |
-| [ADR index](docs/adr/README.md) | Original eight + three new decisions |
+| [ADR index](docs/adr/README.md) | Architecture decisions |
+| [Agent Design](docs/AGENT_DESIGN.md) | v0.3 graph, queue, evidence, API/worker topology |
+| [Agent Security](docs/AGENT_SECURITY.md) | Scope, roles, threat model |
+| [Evaluation Plan](docs/EVALUATION_PLAN.md) | Golden cases and quality gates |
+| [Unit 03 review](docs/learning/UNIT03_AI_AGENT_ENGINEERING.md) | Agent engineering concepts |
 | [Learning tracker](docs/learning/TRACKER.md) | Unit 01 & 02 theory progress |
 | [Unit 02 review](docs/learning/UNIT02_BACKEND_DATABASE.md) | Django bridge, interview and implementation review |
 
-Unit 01 is historical target architecture. M02 documents and implemented source specify the current subset and refine it: synchronous SQLAlchemy, two DB runtime roles, fixed analytics SQL, reserved knowledge/runtime schemas. React, Nginx, LangGraph, vector search, MCP, agent routes, arbitrary SQL and cloud deployment remain future work.
+Unit 01/02 historical sections describe their original baselines; v0.3 design supplements them with Agent Runtime role, worker, LangGraph and runtime schema. React/Nginx, vector search/RAG, MCP, arbitrary SQL, cloud deployment, global quota and production hardening remain future work.
 
 ## Roadmap / release status
 
@@ -118,8 +155,8 @@ Unit 01 is historical target architecture. M02 documents and implemented source 
 |---|---|
 | M01 — System design | Architecture candidate delivered |
 | M02 — Backend and DB | Foundation accepted; 53 tests passed in CI |
-| M03 — AI agent | Next — Unit 03 Part A learning |
+| M03 — AI agent | Foundation local GO; remote CI evidence in Test Report |
 | M04 — RAG and MCP | Planned |
 | M05 — Production engineering | Planned |
 
-[Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) verified commit `8d1f467`. Configure branch protection/required checks manually if needed; enforcement is not verified. No production deployment or benchmark is claimed.
+[Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) verified commit `8d1f467`. Configure branch protection/required checks manually if needed; enforcement is not verified. No production deployment or benchmark is claimed. Worker metrics internal port 9100; optional OTLP endpoint is configured only by deployment.

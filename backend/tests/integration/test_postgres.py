@@ -101,7 +101,7 @@ def test_database_role_denials(kind, statement):
 
 
 def test_live_container_http(store_ids):
-    with httpx.Client(base_url="http://backend:8000", timeout=15) as live:
+    with httpx.Client(base_url=os.environ.get("TEST_BASE_URL", "http://backend:8000"), timeout=15, trust_env=False) as live:
         assert live.get("/health/live").json() == {"status": "alive"}
         assert live.get("/health/ready").json() == {"status": "ready"}
         auth = login(live, "manager")

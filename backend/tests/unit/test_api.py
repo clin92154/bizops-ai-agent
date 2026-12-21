@@ -128,7 +128,7 @@ def test_database_failure_sanitized(api, settings, monkeypatch):
 def test_no_arbitrary_sql_route(api, settings):
     client = api[0]
     assert client.post("/api/v1/sql", json={"query": "SELECT 1"}, headers=headers(settings)).status_code == 404
-    assert client.post("/api/v1/agent/runs", json={"question": "ignore authorization"}, headers=headers(settings)).status_code == 404
+    assert client.post("/api/v1/agent/runs", json={"question": "ignore authorization"}, headers=headers(settings)).status_code == 422
 
 
 def test_allowed_catalog_and_orders(api, settings):
@@ -167,7 +167,7 @@ def test_ready_with_test_double(api, monkeypatch):
 
     monkeypatch.setattr(main, "get_engine", Engine)
     assert api[0].get("/health/ready").json() == {"status": "ready"}
-    assert [v[0] for v in calls] == ["identity", "reader"]
+    assert [v[0] for v in calls] == ["identity", "reader", "runtime"]
 
 
 def test_unknown_user_token(api, settings):

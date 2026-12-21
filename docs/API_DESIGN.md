@@ -91,3 +91,23 @@ API responses include `X-Request-ID` and `Cache-Control: no-store`. 401 includes
 Use explicit idempotency keys and persisted request fingerprints for retried run creation. SSE alone does not guarantee persistence or continuation on disconnect. MVP may implement a synchronous run before durable execution. Do not expose arbitrary SQL as a public endpoint.
 
 References: [FastAPI routing](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [Pydantic](https://docs.pydantic.dev/), [HTTP semantics RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [OpenAPI](https://spec.openapis.org/oas/latest.html).
+
+## v0.3.0 Agent routes (supersedes future agent placeholders above)
+
+All authenticated; sales:read required. Public errors use existing error envelope. No raw SQL or arbitrary tool endpoint.
+
+| Method/path (prefix /api/v1) | Contract |
+|---|---|
+| POST /conversations | 201 owner-bound conversation ID |
+| POST /agent/runs | 202 durable Run + Location; Idempotency-Key required, 1–128 safe characters. Same owner/key/payload returns existing run; differing payload 409. Explicit scope required. Queue limit 429. |
+| GET /agent/runs/{run_id} | 200 status and terminal result; owner mismatch 404; revoked permission/store 403 |
+| GET /agent/preferences | 200 own report_format (summary default) |
+| PUT /agent/preferences | 200 explicit summary/table preference |
+| DELETE /agent/preferences | 204 resets preference |
+
+Payload:
+```json
+{"conversation_id":"00000000-0000-0000-0000-000000000001","question":"台北營收","store_id":1,"start":"2026-11-01","end":"2026-12-01"}
+```
+
+Optional compare_start and compare_end both required for comparable periods (equal length, earlier, nonoverlap). End exclusive Asia/Taipei. Unknown questions and missing evidence produce insufficient_data, not fabricated values. Result includes evidence ID, source, timestamp, store, period, TWD, amounts as decimal strings. 202 is acceptance not completion. API never exposes internal lease token, raw provider output, other users' data or credentials. See [design](AGENT_DESIGN.md).

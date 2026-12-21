@@ -1,4 +1,4 @@
-name: Backend CI
+name: Backend and Agent CI
 on:
   push:
   pull_request:
@@ -19,7 +19,7 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests scripts migrations
-      - run: python -m pytest tests/unit -q --cov=app --cov-report=term-missing
+      - run: python -m pytest tests/unit tests/eval -q --cov=app --cov-report=term-missing
       - run: alembic upgrade head --sql > /tmp/bizops-migration.sql
   postgres-integration:
     runs-on: ubuntu-latest
@@ -33,12 +33,20 @@ jobs:
         run: python scripts/init_env.py --test
       - name: Validate Compose syntax
         run: docker compose --profile test --profile tools config --quiet
-      - name: Build and start services
+      - name: Populate Unit 02 baseline before upgrade
+        run: |
+          docker compose up -d --wait --wait-timeout 90 db
+          docker compose run --rm --no-deps --build provision-runtime
+          docker compose run --rm --no-deps --build migrate alembic upgrade 0001_foundation
+          docker compose run --rm --no-deps --build seed
+      - name: Upgrade populated v0.2 DB, start backend
         run: docker compose up -d --build --wait --wait-timeout 180 backend
-      - name: Seed fresh test data
-        run: docker compose run --rm --build seed
       - name: PostgreSQL and RLS tests
         run: docker compose run --rm --build test
+      - name: Start background worker
+        run: docker compose up -d --build worker
+      - name: Verify actual HTTP Agent Run and worker
+        run: docker compose run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration/test_agent_postgres.py -k test_live_agent_http_worker
       - name: Verify actual HTTP readiness
         run: curl --fail --silent --show-error http://127.0.0.1:8000/health/ready
       - name: Show service status

@@ -1,7 +1,7 @@
 # ADR-0005: Use a common LLM adapter
 
 - Date: 2026-12-15
-- Status: Proposed
+- Status: Accepted for v0.3 foundation scope
 - Scope: BizOps AI MVP
 
 ## Context
@@ -26,4 +26,4 @@ Required features cannot fit abstraction; run compatibility and evaluation tests
 
 ## Verification
 
-Pending implementation, tests and design review; see [system design](../SYSTEM_DESIGN.md) and [PRD](../PRD.md).
+Implemented foundation subset; see [Agent Design](../AGENT_DESIGN.md) and [Test Report](../TEST_REPORT.md). Production gates remain.

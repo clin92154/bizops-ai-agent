@@ -1,0 +1,11 @@
+flowchart TD
+    A[START: claim and authenticate] --> B{Saved stage?}
+    B -->|new| P[Classify: structured Plan]
+    B -->|planned| Q[Read allowed periods]
+    B -->|queried| R[Validate and render]
+    P --> Q
+    Q -->|Atomically store evidence + ledger| R
+    R -->|Fresh authorization + fence| T[Terminal result]
+    A -. expired or revoked .-> F[Safe terminal or reclaim]
+    P -. provider failure .-> F
+    Q -. tool failure .-> F
