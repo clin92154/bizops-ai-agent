@@ -63,10 +63,31 @@ Base GitHub main commit `feab1987060de49a343e2d90c3d38df8d5fc96bc`. Actual local
 | Separate actual Uvicorn + Worker HTTP smoke | 1 passed (11 deselected); 202→completed with 440.00 TWD, actual DB/worker |
 | Worker metrics | completed=1, new claim=1, model ok=1 in isolated worker process |
 | Total distinct passing tests | 102 |
-| GitHub Actions / Docker Compose | pending remote verification |
+| GitHub Actions / Docker Compose | PASS — see remote acceptance below |
 | Real OpenAI provider | mocked SDK contract checked; no live key/call or fee |
 | Production | NO-GO, see gate limitations |
 
 Verified authorization (403/404 and no execution), DB role SQLSTATE 42501, concurrent same-key submit + SKIP LOCKED claim, lease expiry/fenced old worker, replay of saved immutable evidence, preferences, absent/zero baseline, retries, expiry, original business RLS and fixed metrics. First local integration attempt had a process-lifetime issue (DB stopped across sandbox commands); second exposed local HTTP proxy initialization; isolated same-command PG/API and trust_env=False local smoke resolved both, then passed. Dependencies emit Starlette and LangGraph pending-deprecation warnings, no test failures. No production SLO benchmark, real model eval, backup/restore, load/security scanning, arbitrary tool write or RAG/MCP claimed.
 
-Local status: **Foundation GO** for the tested fake-provider/read-only scope. Release/CI acceptance pending remote result; no production approval.
+Local status: **Foundation GO** for the tested fake-provider/read-only scope; no production approval.
+
+## GitHub Actions acceptance — 2026-12-21
+
+**Foundation GO — local and remote CI gates PASS; production NO-GO.**
+
+Verified code commit [`ee02905294ec9126d91df031a3f61a9192a4e84f`](https://github.com/clin92154/bizops-ai-agent/commit/ee02905294ec9126d91df031a3f61a9192a4e84f); [Backend and Agent CI run #50725393102](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102), event `push`, both jobs completed with conclusion `success`. Read actual job logs.
+
+| CI gate | Actual result |
+|---|---|
+| Python 3.12 install / Ruff | PASS; All checks passed |
+| Unit/API/Golden eval | 82 passed, 2 warnings; 75% statement coverage (1033 statements, 254 missed) |
+| Offline Alembic SQL | PASS |
+| Compose config / image build / ephemeral secrets | PASS |
+| Seed v0.2 baseline then upgrade to 0002 | PASS; populated PostgreSQL 16 container |
+| PostgreSQL/RLS integration | 19 passed, 1 live-only test skipped, 2 warnings |
+| Start separate Agent Worker | PASS |
+| HTTP Agent Run/Worker | 1 passed, 11 deselected, 3 warnings; asserts completed and 440.00 TWD |
+| Readiness / health | PASS; `{"status":"ready"}`; DB and backend healthy |
+| CI cleanup | PASS |
+
+**102 distinct tests passed, 0 failed**. The intentionally skipped live-only test is executed in the separate HTTP step. Source coverage is not business/security coverage; no measured production SLO or real OpenAI evaluation. Read actual [unit job](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102/job/156526933084) and [PostgreSQL integration job](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102/job/156527147726). Non-blocking warnings: Starlette/AnyIO and LangGraph deprecations, Node deprecations and pytest cache directory write warning during the non-root smoke test; tests passed, and no cache is needed to execute them. See local evidence above and [evaluation plan](EVALUATION_PLAN.md) for production gates not yet run.

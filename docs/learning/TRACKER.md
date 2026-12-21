@@ -25,8 +25,8 @@ Learning scores reflect theory and written quizzes only, not certification or im
 |---|---|---|
 | 01 System Design | Complete | Design baseline |
 | 02 Backend and Database | Complete | Foundation GO; [CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656): 53 tests passed (45 unit/API, 8 real PG), 90% unit/API coverage |
-| 03 AI Agent | A–F complete | v0.3 implemented; local test suite GO, GitHub CI status in Test Report |
+| 03 AI Agent | A–F complete | v0.3 Foundation GO; [CI PASS](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102): 102 distinct tests passed, 75% unit/API/eval statement coverage |
 | 04 RAG and MCP | Not started | Reserved schemas only |
 | 05 Production Engineering | Not started | No production deployment |
 
-Theory completion: 3/5 units (60%, equally weighted). Unit 03 Part A–F completed; practical acceptance tracked separately. M02 closed 2026-12-17. M03 implementation and local acceptance completed; see [Test Report](../TEST_REPORT.md) for remote CI. Production NO-GO; next Unit 04 RAG & MCP after foundation gate.
+Theory completion: 3/5 units (60%, equally weighted). Unit 03 Part A–F completed; practical acceptance tracked separately. M02 closed 2026-12-17. M03 implementation, local acceptance and remote Compose CI completed 2026-12-21; see [Test Report](../TEST_REPORT.md). Production NO-GO; ready to begin Unit 04 RAG & MCP.

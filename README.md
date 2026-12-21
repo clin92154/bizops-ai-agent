@@ -1,7 +1,7 @@
 # BizOps AI — Enterprise Business Intelligence & Decision Agent
 
 > **Milestone 03 · Agent Foundation v0.3.0**
-> Unit 01 design and Unit 02 verified backend preserved. Local acceptance: 82 unit/API/eval + 19 real PostgreSQL integration + 1 separate HTTP/worker smoke = **102 passed**. GitHub Actions verification: see [Test Report](docs/TEST_REPORT.md). **Production NO-GO**. All fixtures synthetic.
+> Unit 01 design and Unit 02 verified backend preserved. Local acceptance: 82 unit/API/eval + 19 real PostgreSQL integration + 1 separate HTTP/worker smoke = **102 passed**. GitHub Actions: [CI PASS — run #50725393102](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102) (102 distinct tests passed; 75% unit/API/eval statement coverage). [Test Report](docs/TEST_REPORT.md). **Foundation GO** for the fake-provider/read-only scope. **Production NO-GO**. All fixtures synthetic.
 
 BizOps AI is a production-oriented portfolio project for governed retail analytics. v0.3.0 provides a durable, asynchronous LangGraph Agent for read-only net revenue and comparable periods. Fake model is default (zero API-key requirement); OpenAI is opt-in. Fixed business tools, explicit scope, fresh authorization, evidence, bounded runtime, PostgreSQL checkpoints and idempotency. No arbitrary SQL, business writes, RAG/MCP or production claims.
 
