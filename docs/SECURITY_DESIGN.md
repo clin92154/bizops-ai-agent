@@ -70,3 +70,6 @@ Repository code starts a short read-only transaction and sets `set_config('bizop
 See [Test Plan](TEST_PLAN.md) and [Test Report](TEST_REPORT.md). Local fake-dependency tests cover JWT, inactive users, permission checks, sanitized errors, invalid params and no arbitrary SQL endpoint. Actual role denials, RLS child tables, pool reuse and live HTTP are coded but not executed here. Prompt injection, RAG ACL, MCP tool authorization, durable run ownership and rate limiting are future gates. NO-GO for production.
 
 References: [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [JWT RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html), [OAuth security RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [PostgreSQL RLS](https://www.postgresql.org/docs/16/ddl-rowsecurity.html), [runtime configuration functions](https://www.postgresql.org/docs/16/functions-admin.html).
+
+## v0.3 Agent extension
+[Agent Security](AGENT_SECURITY.md) supplements Unit 02 identity/reader roles with separate runtime role, owner-bound runs, strict plan, backend-scoped fixed tools, fresh authorization, fenced checkpoints, redacted telemetry and remaining production gates. No arbitrary SQL.

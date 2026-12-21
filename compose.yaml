@@ -8,6 +8,7 @@ x-runtime-config: &runtime-config
   APP_ENV: ${APP_ENV:-development}
   IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
   READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
+  RUNTIME_DB_PASSWORD: ${RUNTIME_DB_PASSWORD:?required}
   JWT_SECRET: ${JWT_SECRET:?required}
 services:
   db:
@@ -27,6 +28,16 @@ services:
       timeout: 3s
       retries: 30
     networks: [internal]
+  provision-runtime:
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
+      RUNTIME_DB_PASSWORD: ${RUNTIME_DB_PASSWORD:?required}
+    command: ["python", "-m", "scripts.provision_runtime"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
   migrate:
     build: {context: ./backend, target: runtime}
     environment:
@@ -34,7 +45,7 @@ services:
       MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
     command: ["alembic", "upgrade", "head"]
     depends_on:
-      db: {condition: service_healthy}
+      provision-runtime: {condition: service_completed_successfully}
     networks: [internal]
   backend:
     build: {context: ./backend, target: runtime}
@@ -47,6 +58,25 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks: [internal]
+  worker:
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      APP_ENV: ${APP_ENV:-development}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
+      READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
+      RUNTIME_DB_PASSWORD: ${RUNTIME_DB_PASSWORD:?required}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+    command: ["python", "-m", "app.modules.agent.worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    stop_grace_period: 65s
+    restart: unless-stopped
+    expose: ["9100"]
     networks: [internal]
   seed:
     profiles: [tools]
@@ -67,6 +97,7 @@ services:
       <<: *runtime-config
       RUN_PG_TESTS: "1"
       DEMO_PASSWORD: ${DEMO_PASSWORD:?required}
+      RUN_LIVE_AGENT_TESTS: "0"
     command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/integration"]
     depends_on:
       backend: {condition: service_healthy}

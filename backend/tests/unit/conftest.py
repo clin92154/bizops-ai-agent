@@ -6,6 +6,7 @@ from app.modules.identity.repository import Credential
 from app.modules.identity.schemas import Principal
 from app.modules.analytics.dependencies import get_analytics_repository
 from app.security.password import hash_password
+from app.modules.agent.router import runtime_repository
 from fastapi.testclient import TestClient
 from decimal import Decimal
 
@@ -72,7 +73,8 @@ def api(settings, manager, hashed):
     identity = FakeIdentityRepository(manager, hashed)
     analytics = FakeAnalyticsRepository()
     app.dependency_overrides = {get_settings: lambda: settings, get_identity_repository: lambda: identity,
-                                get_analytics_repository: lambda: analytics}
+                                get_analytics_repository: lambda: analytics,
+                                runtime_repository: lambda: None}
     try:
         with TestClient(app, raise_server_exceptions=False) as client:
             yield client, identity, analytics

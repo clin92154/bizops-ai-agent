@@ -12,12 +12,15 @@ from app.core.database import get_engine
 from app.modules.identity.router import router as identity_router
 from app.modules.analytics.router import router as analytics_router
 
+from app.modules.agent.router import router as agent_router
+
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="BizOps AI Backend Foundation", version="0.2.0",
+app = FastAPI(title="BizOps AI Agent Foundation", version="0.3.0",
               responses={422: {"model": ErrorEnvelope}, 500: {"model": ErrorEnvelope},
                          503: {"model": ErrorEnvelope}})
 app.include_router(identity_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
+app.include_router(agent_router, prefix="/api/v1")
 
 
 @app.middleware("http")
@@ -84,7 +87,8 @@ def live():
 def ready():
     try:
         for role, query in [("identity", "SELECT user_id FROM identity.users LIMIT 0"),
-                            ("reader", "SELECT store_id FROM business.stores LIMIT 0")]:
+                            ("reader", "SELECT store_id FROM business.stores LIMIT 0"),
+                            ("runtime", "SELECT run_id FROM runtime.runs LIMIT 0")]:
             with get_engine(role).connect() as conn:
                 conn.execute(text(query))
     except Exception:

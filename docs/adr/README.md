@@ -20,3 +20,6 @@ All decisions are **Proposed** (v1.0 candidate), dated 2026-12-15. Acceptance re
 | 0009 | [Sync SQLAlchemy](0009-sync-sqlalchemy.md) | Implemented in source; integration pending |
 | 0010 | [Controlled analytics](0010-controlled-analytics.md) | Implemented in source; integration pending |
 | 0011 | [Decimal metrics](0011-decimal-metrics.md) | Implemented in source; integration pending |
+
+- [ADR-0012 Durable Agent runtime](0012-agent-runtime.md)
+- [ADR-0013 Structured plan and deterministic answer](0013-structured-plan.md)

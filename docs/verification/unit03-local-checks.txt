@@ -1,0 +1,16 @@
+Unit 03 local acceptance (2026-12-21)
+Base remote commit feab1987060de49a343e2d90c3d38df8d5fc96bc
+Python 3.12.16; PostgreSQL 16.2 (disposable, local); fake provider
+ruff check app tests scripts migrations: All checks passed!
+pytest tests/unit tests/eval --cov=app: 82 passed, 2 warnings; 75% statement coverage
+alembic upgrade head --sql: exit 0; 0001_foundation:head SQL generated
+actual migration: populate 0001_foundation -> provision runtime -> upgrade head: exit 0
+pytest tests/integration (background Worker stopped, Uvicorn live): 19 passed, 1 skipped, 2 warnings
+separate actual HTTP and worker smoke: 1 passed, 11 deselected, 2 warnings
+deterministic assertion: net_sales = 440.00 TWD
+metrics scrape:
+bizops_agent_terminal_runs_total{status="completed"} 1.0
+bizops_agent_model_calls_total{outcome="ok"} 1.0
+bizops_agent_claims_total{type="new"} 1.0
+Total distinct tests passed: 102
+Local Docker unavailable; remote CI needed. No live paid provider request; no production claim.

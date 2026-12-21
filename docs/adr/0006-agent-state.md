@@ -1,7 +1,7 @@
 # ADR-0006: Persist agent state in PostgreSQL
 
 - Date: 2026-12-15
-- Status: Proposed
+- Status: Accepted for v0.3 foundation scope
 - Scope: BizOps AI MVP
 
 ## Context
@@ -26,4 +26,4 @@ Measured persistence bottleneck or different recovery/retention needs; assess ca
 
 ## Verification
 
-Pending implementation, tests and design review; see [system design](../SYSTEM_DESIGN.md) and [PRD](../PRD.md).
+Implemented foundation subset; see [Agent Design](../AGENT_DESIGN.md) and [Test Report](../TEST_REPORT.md). Production gates remain.

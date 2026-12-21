@@ -1,0 +1,47 @@
+erDiagram
+    USERS ||--o{ CONVERSATIONS : owns
+    USERS ||--o| PREFERENCES : chooses
+    CONVERSATIONS ||--o{ RUNS : contains
+    RUNS ||--o| CHECKPOINTS : saves
+    RUNS ||--o{ TOOL_OPERATIONS : records
+    RUNS ||--o{ EVIDENCE : references
+    USERS {
+        bigint user_id PK
+    }
+    CONVERSATIONS {
+        uuid conversation_id PK
+        bigint owner_id FK
+        timestamp created_at
+    }
+    RUNS {
+        uuid run_id PK
+        uuid conversation_id FK
+        bigint owner_id FK
+        string status
+        string idempotency_key
+        string payload_hash
+        uuid claim_token
+        timestamp lease_until
+        timestamp deadline_at
+    }
+    CHECKPOINTS {
+        uuid run_id PK,FK
+        string stage
+        jsonb state
+        int version
+    }
+    TOOL_OPERATIONS {
+        uuid run_id PK,FK
+        string operation_key PK
+        string status
+    }
+    EVIDENCE {
+        uuid evidence_id PK
+        uuid run_id FK
+        string period
+        jsonb payload
+    }
+    PREFERENCES {
+        bigint owner_id PK,FK
+        string report_format
+    }
