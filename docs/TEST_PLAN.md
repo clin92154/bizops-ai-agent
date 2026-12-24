@@ -40,3 +40,18 @@ References: [pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.
 
 ## v0.3 Agent verification
 [Evaluation Plan](EVALUATION_PLAN.md) adds schema/plan validation, fixed provider cases, real LangGraph, real PostgreSQL upgrade, queue claim concurrency, stale worker fencing, stored evidence uniqueness, owner ACL, bounded retries, preference isolation, and separate live API/worker smoke. CI requires both original and new suites.
+
+## Unit 04 · v0.4.0 gates
+
+Use the isolated test project in [README](../README.md). No development data. A failed assertion blocks CI. Unit tests run without PG. Run the direct integration suite before starting either worker. Run the live subset after starting both workers.
+
+| Gate | Evidence and failure condition |
+|---|---|
+| P1 | Upgrade populated 0001 → 0002 → 0003, downgrade to 0002 in disposable CI, migrate again. Check indexes and denied grants. |
+| P2 | Same hash, superseded version, failed encoder, three attempts, dead job, manual retry, immediate revoke. |
+| P3 | Five fixed synthetic documents with one relevant ID per query. Require all at rank 1. Compare Recall@5, Precision@1 and MRR. |
+| P4 | Real SDK handshake, discovery, input schema, missing argument, no bearer, wrong audience, wrong tool/store, timeout. |
+| P5 | Real HTTP, both workers, exact TWD 440.00, current SOP ID, injection stored only as untrusted text, revoked document absent, no unauthorized evidence. |
+| P6 | Five deterministic consult cases repeated four times after login, concurrency 1. Require all expected outcomes and nearest-rank P95 ≤ 5 s. Live publication smoke bounded by 20 s. |
+
+Release review still needs diverse paraphrases and negatives, realistic source-to-index lag ≤10 min, task success ≥95%, no unauthorized retrieval/execution, target-load P95 ≤5s, paid cost ≤1.2× measured baseline and restore/incident drills. Offline zero spend cannot establish a relative paid cost.

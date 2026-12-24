@@ -1,5 +1,13 @@
 # BizOps AI — Enterprise Business Intelligence & Decision Agent
 
+> **Milestone 04 · RAG & MCP Foundation v0.4.0**
+>
+> [操作指南、架構圖、ERD 與循序圖](docs/RAG_MCP.md) · [驗收](docs/TEST_REPORT.md) · [ADR](docs/adr/0014-knowledge.md)
+>
+> 新增 PostgreSQL + pgvector、文件版本與撤銷、獨立匯入 Worker、唯讀 MCP 和 POST /api/v1/agent/consult。離線雜湊向量與結構化答案可在無付費 API 的環境重現。正式環境尚未驗收。
+
+### Previous baseline
+
 > **Milestone 03 · Agent Foundation v0.3.0**
 > Unit 01 design and Unit 02 verified backend preserved. Local acceptance: 82 unit/API/eval + 19 real PostgreSQL integration + 1 separate HTTP/worker smoke = **102 passed**. GitHub Actions: [CI PASS — run #50725393102](https://github.com/clin92154/bizops-ai-agent/actions/runs/50725393102) (102 distinct tests passed; 75% unit/API/eval statement coverage). [Test Report](docs/TEST_REPORT.md). **Foundation GO** for the fake-provider/read-only scope. **Production NO-GO**. All fixtures synthetic.
 
@@ -29,13 +37,13 @@ python scripts/init_env.py
 # 2. Build/start DB, migrate, then start backend
 # DB is private; API bound to 127.0.0.1:8000
 # First dependency installation requires internet access
-docker compose up -d --build --wait --wait-timeout 180 backend
+docker compose up -d --build --wait --wait-timeout 180 backend mcp
 
 # 3. Seed once on a fresh migrated database (nonempty DB refused)
 docker compose run --rm --build seed
 
 # 4. Start the background Agent worker
-docker compose up -d --build worker
+docker compose up -d --build worker ingestion
 
 # 5. Inspect status
 docker compose ps -a
@@ -66,15 +74,28 @@ On Linux/macOS, use `curl --fail http://127.0.0.1:8000/health/ready`. Open **htt
 
 To opt in to a supported real model, set LLM_PROVIDER=openai, OPENAI_MODEL and OPENAI_API_KEY privately in .env, then recreate worker. This sends the bounded question to the provider; evaluate and approve data policy/cost before use. Real model behavior is not live-verified by the default tests.
 
-### Upgrade an existing v0.2 development database
+### Try SOP + revenue after login
+
+```bash
+docker compose exec ingestion python -m app.modules.knowledge.ingestion submit 1 SOP-001 scripts/demo_sop.md
+```
+
+Use the seeded manager in Swagger, POST /api/v1/agent/consult with
+`{"mode":"both","store_id":1,"query":"缺貨","start":"2026-11-01","end":"2026-12-01"}`.
+Expect TWD 440.00 and a versioned SOP citation once indexed. See [the walkthrough](docs/RAG_MCP.md) for revocation and recovery.
+
+### Upgrade an existing v0.2 or v0.3 PostgreSQL 16 development database
 
 Back up valuable data first. Keep the same DB volume/project and old credentials. Generate only the new secret:
 ```powershell
+# Only for v0.2 installations without a runtime role
 python scripts/add_runtime_secret.py
-docker compose up -d --build --wait --wait-timeout 180 backend
-docker compose up -d --build worker
+# Both v0.2 and v0.3 need these new settings before Compose reads the project
+python scripts/add_knowledge_secrets.py
+docker compose up -d --build --wait --wait-timeout 180 backend mcp
+docker compose up -d --build worker ingestion
 ```
-Provision-runtime creates the dedicated role before Alembic 0002; it refuses privileged roles and never rotates an existing password. Do not re-seed a nonempty database or use down -v. If upgrading an already-running environment, stop old Worker first, check migration and readiness; production requires controlled maintenance, secret provisioning, backup and review.
+Provision-runtime creates dedicated runtime and ingestion roles before migrations; it refuses privileged roles and never rotates an existing password. Do not re-seed a nonempty database or use down -v. If upgrading an already-running environment, stop old Worker first, check migration and readiness; production requires controlled maintenance, secret provisioning, backup and review.
 
 Health URLs: `/health/live`, `/health/ready`. API contract: [docs/API_DESIGN.md](docs/API_DESIGN.md). Avoid posting token or `.env` contents in screenshots or issue reports.
 
@@ -97,18 +118,18 @@ On Linux/macOS, activate with `source .venv/bin/activate`. The unit/API suite ne
 
 ```powershell
 python scripts/init_env.py --test --output .env.test
-docker compose -p bizops-unit02-test --env-file .env.test up -d --build --wait --wait-timeout 180 backend
-docker compose -p bizops-unit02-test --env-file .env.test run --rm --build seed
-docker compose -p bizops-unit02-test --env-file .env.test run --rm --build test
+docker compose -p bizops-unit04-test --env-file .env.test up -d --build --wait --wait-timeout 180 backend mcp
+docker compose -p bizops-unit04-test --env-file .env.test run --rm --build seed
+docker compose -p bizops-unit04-test --env-file .env.test run --rm --build test
 # Direct claim/recovery tests run with worker stopped; then use separate live smoke
-docker compose -p bizops-unit02-test --env-file .env.test up -d --build worker
-docker compose -p bizops-unit02-test --env-file .env.test run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration/test_agent_postgres.py -k test_live_agent_http_worker
+docker compose -p bizops-unit04-test --env-file .env.test up -d --build worker ingestion
+docker compose -p bizops-unit04-test --env-file .env.test run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration -k 'test_live_agent_http_worker or test_live_consult'
 ```
 
 The generator sets APP_ENV=test, DB_NAME=bizops_test and BACKEND_PORT=8001; the separate project name separates networks/volumes. Do not export conflicting DB environment variables in your shell. Run seed once. To clean up only the **disposable test** project after reviewing results:
 
 ```powershell
-docker compose -p bizops-unit02-test --env-file .env.test down -v --remove-orphans
+docker compose -p bizops-unit04-test --env-file .env.test down -v --remove-orphans
 ```
 
 Development stop without deleting data: `docker compose down`. Do not use `down -v` against a valuable DB. Init scripts run only on empty PG data directories; changing .env alone does not rotate stored DB credentials. See [Security Design](docs/SECURITY_DESIGN.md).
@@ -147,7 +168,7 @@ If migration failed, check the `migrate` log and correct provisioning/config rat
 | [Learning tracker](docs/learning/TRACKER.md) | Unit 01 & 02 theory progress |
 | [Unit 02 review](docs/learning/UNIT02_BACKEND_DATABASE.md) | Django bridge, interview and implementation review |
 
-Unit 01/02 historical sections describe their original baselines; v0.3 design supplements them with Agent Runtime role, worker, LangGraph and runtime schema. React/Nginx, vector search/RAG, MCP, arbitrary SQL, cloud deployment, global quota and production hardening remain future work.
+Unit 01/02 historical sections describe their original baselines; v0.3 design supplements them with Agent Runtime role, worker, LangGraph and runtime schema. React/Nginx, trained semantic embeddings, cloud deployment, global quota and production hardening remain future work.
 
 ## Roadmap / release status
 
@@ -156,7 +177,7 @@ Unit 01/02 historical sections describe their original baselines; v0.3 design su
 | M01 — System design | Architecture candidate delivered |
 | M02 — Backend and DB | Foundation accepted; 53 tests passed in CI |
 | M03 — AI agent | Foundation local GO; remote CI evidence in Test Report |
-| M04 — RAG and MCP | Planned |
+| M04 — RAG and MCP | Foundation implemented, production review pending |
 | M05 — Production engineering | Planned |
 
 [Backend CI #1](https://github.com/clin92154/bizops-ai-agent/actions/runs/49989653656) verified commit `8d1f467`. Configure branch protection/required checks manually if needed; enforcement is not verified. No production deployment or benchmark is claimed. Worker metrics internal port 9100; optional OTLP endpoint is configured only by deployment.

@@ -49,7 +49,7 @@ jobs:
       - name: Start background worker
         run: docker compose up -d --build worker ingestion
       - name: Verify actual HTTP Agent Run and worker
-        run: docker compose run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration -k 'test_live_agent_http_worker or test_live_consult'
+        run: docker compose run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q -s tests/integration -k 'test_live_agent_http_worker or test_live_consult'
       - name: Verify actual HTTP readiness
         run: curl --fail --silent --show-error http://127.0.0.1:8000/health/ready
       - name: Show service status

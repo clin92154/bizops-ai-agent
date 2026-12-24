@@ -169,3 +169,56 @@ def test_live_consult(db):
         control(db, doc, "revoke")
         result = client.post(path, json=payload).json()
         assert result["status"] == "partial" and result["evidence"]["sop"]["status"] == "no_data"
+
+
+@pytest.mark.skipif(not LIVE, reason="requires real API and MCP")
+def test_live_consult_golden(db):
+    """20 sequential post-login calls, five cases repeated four times, fixed local pricing."""
+    url = os.getenv("TEST_BASE_URL", "http://backend:8000")
+    samples = []
+    with httpx.Client(base_url=url, trust_env=False, timeout=10) as client:
+        auth = client.post(
+            "/api/v1/auth/login", json=dict(email="manager@example.test", password=os.environ["DEMO_PASSWORD"])
+        )
+        client.headers["Authorization"] = "Bearer " + auth.json()["access_token"]
+        sales = dict(mode="sales", store_id=1, start="2026-11-01", end="2026-12-01")
+        empty = dict(mode="sop", store_id=1, query="nongolden404missing")
+        cases = [
+            (sales, "completed"),
+            (dict(sales, start="2024-11-01", end="2024-12-01"), "insufficient_data"),
+            (empty, "insufficient_data"),
+            (dict(sales, mode="both", query=empty["query"]), "partial"),
+            (dict(empty, store_id=2), "forbidden"),
+        ]
+        for payload, expected in cases * 4:
+            start = time.monotonic()
+            response = client.post("/api/v1/agent/consult", json=payload)
+            samples.append(time.monotonic() - start)
+            if expected == "forbidden":
+                assert response.status_code == 403 and "evidence" not in response.json()
+                continue
+            body = response.json()
+            assert response.status_code == 200 and body["status"] == expected
+            if expected in ("partial", "completed"):
+                assert body["evidence"]["sales"]["sales"]["net_sales"] == "440.00"
+            if expected == "insufficient_data":
+                assert "440" not in body["answer"]
+    p95 = sorted(samples)[18]
+    print(f"consult_tasks=20/20 sequential_p95_seconds={p95:.4f} external_model_calls=0")
+    assert p95 <= 5
+
+
+@direct
+def test_index_and_privilege_boundary(db):
+    with db.begin() as conn:
+        names = set(conn.scalars(text("SELECT indexname FROM pg_indexes WHERE schemaname='knowledge'")))
+        assert {"chunk_terms", "chunk_vectors", "due_jobs"} <= names
+    for engine, sql in [
+        (db, "SELECT * FROM identity.users"),
+        (db, "SELECT * FROM business.orders"),
+        (get_engine("reader"), "UPDATE knowledge.documents SET enabled=true WHERE false"),
+    ]:
+        with pytest.raises(DBAPIError) as err:
+            with engine.begin() as conn:
+                conn.execute(text(sql))
+        assert err.value.orig.sqlstate == "42501"

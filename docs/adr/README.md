@@ -23,3 +23,4 @@ All decisions are **Proposed** (v1.0 candidate), dated 2026-12-15. Acceptance re
 
 - [ADR-0012 Durable Agent runtime](0012-agent-runtime.md)
 - [ADR-0013 Structured plan and deterministic answer](0013-structured-plan.md)
+- [ADR-0014 Store-scoped knowledge and MCP](0014-knowledge.md)
