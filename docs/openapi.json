@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "BizOps AI Agent Foundation",
-    "version": "0.3.0"
+    "title": "BizOps AI RAG and MCP Foundation",
+    "version": "0.4.0"
   },
   "paths": {
     "/api/v1/auth/login": {
@@ -1246,6 +1246,72 @@
         ]
       }
     },
+    "/api/v1/agent/consult": {
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Consult",
+        "operationId": "consult_api_v1_agent_consult_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Consult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health/live": {
       "get": {
         "tags": [
@@ -1347,6 +1413,101 @@
   },
   "components": {
     "schemas": {
+      "Answer": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial",
+              "insufficient_data",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "evidence": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "type": "object",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "answer",
+          "evidence"
+        ],
+        "title": "Answer"
+      },
+      "Consult": {
+        "properties": {
+          "store_id": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Store Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "sop",
+              "both"
+            ],
+            "title": "Mode"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "store_id",
+          "mode"
+        ],
+        "title": "Consult"
+      },
       "ConversationRead": {
         "properties": {
           "conversation_id": {
@@ -1556,6 +1717,50 @@
         ],
         "title": "OrderRead"
       },
+      "Passage": {
+        "properties": {
+          "store_id": {
+            "type": "integer",
+            "title": "Store Id"
+          },
+          "doc": {
+            "type": "integer",
+            "title": "Doc"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "rev": {
+            "type": "integer",
+            "title": "Rev"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "passage": {
+            "type": "string",
+            "maxLength": 480,
+            "title": "Passage"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "store_id",
+          "doc",
+          "source",
+          "rev",
+          "seq",
+          "passage",
+          "score"
+        ],
+        "title": "Passage"
+      },
       "Preference": {
         "properties": {
           "report_format": {
@@ -1645,52 +1850,44 @@
       },
       "Result": {
         "properties": {
-          "intent": {
+          "status": {
             "type": "string",
             "enum": [
-              "revenue",
-              "comparison",
-              "unknown"
+              "ok",
+              "no_data",
+              "forbidden",
+              "unavailable",
+              "timeout"
             ],
-            "title": "Intent"
+            "title": "Status"
           },
-          "report_format": {
+          "as_of": {
             "type": "string",
-            "enum": [
-              "summary",
-              "table"
-            ],
-            "title": "Report Format",
-            "default": "summary"
+            "format": "date-time",
+            "title": "As Of"
           },
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "evidence": {
-            "items": {
-              "$ref": "#/components/schemas/Evidence"
-            },
-            "type": "array",
-            "title": "Evidence"
-          },
-          "growth_percent": {
+          "sales": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/SalesRead"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Growth Percent"
+            ]
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Passages"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "intent",
-          "answer"
+          "status"
         ],
         "title": "Result"
       },
@@ -1835,7 +2032,7 @@
           "result": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Result"
+                "$ref": "#/components/schemas/app__modules__agent__schemas__Result"
               },
               {
                 "type": "null"
@@ -1989,6 +2186,57 @@
           "expires_in"
         ],
         "title": "TokenResponse"
+      },
+      "app__modules__agent__schemas__Result": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "comparison",
+              "unknown"
+            ],
+            "title": "Intent"
+          },
+          "report_format": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "table"
+            ],
+            "title": "Report Format",
+            "default": "summary"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "growth_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Percent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent",
+          "answer"
+        ],
+        "title": "Result"
       }
     },
     "securitySchemes": {
