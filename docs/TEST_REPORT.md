@@ -1,3 +1,22 @@
+# Unit 04 · v0.4.0 Foundation 驗收紀錄
+
+基準為 main 62ad444（v0.3.0）。以下均為合成資料，無付費模型流量。正式環境維持 NO-GO。
+
+| 實測範圍 | 結果 |
+|---|---|
+| 本機 Python 3.12、PostgreSQL 16.2、pgvector 0.6.2 | 已有 seed 的 0002 升級、降回 0002、再升級到 0003；離線 SQL 產生與 Ruff 通過 |
+| 本機 Unit/API/Eval | 91 passed，app statement coverage 67%（不含後續整合測試） |
+| 本機直接整合 | 25 passed，3 個 live 另跑。含 DB grant、RLS、索引、版本、失敗重送與 MCP 服務 |
+| 本機獨立服務 | 3 passed。HTTP Agent + Worker、SOP Worker + MCP、固定 consult 案例。合計 119 個不同測試 |
+| 5 筆固定檢索 | Recall@5、Precision@1、MRR 均 1.0，僅驗證小型精確詞彙樣本 |
+| 本機 HTTP | 登入後單一用戶、5 情境各 4 次，20/20 預期結果，含正確拒絕。P95 97 ms，單次送件到查得約 0.57 s。無併發壓測 |
+| 遠端 Docker 基準 | [e29d936 · Actions 51506132633](https://github.com/clin92154/bizops-ai-agent/actions/runs/51506132633) 成功，91 + 24 + 2 = 117，包含 Compose、migration 回復與重升、實際 MCP 及 HTTP。後續補上索引與 20 次查詢兩個測試，最新結果見下方分支連結 |
+| 遠端完整套件 | [Unit 04 GitHub Actions](https://github.com/clin92154/bizops-ai-agent/actions?query=branch%3Aunit04%2Frag-mcp-foundation) 檢查對應 SHA 的 unit、postgres-integration 和獨立 live 步驟 |
+
+重現方式見 [README](../README.md) 與 [測試計畫](TEST_PLAN.md)。本機沒有 Docker，使用獨立程序；容器證據來自 GitHub runner。第一次本機整合未先啟動 HTTP API 而連線失敗，修正啟動順序後全數重跑。測試輸出仍有相依套件棄用警告。小樣本無法推論正式流量成功率，尚缺真實語意模型、成本基線、權限事故與災難復原演練。
+
+---
+
 # Test Report — Milestone 02 (foundation acceptance)
 
 **Status: Foundation GO — local and remote CI gates PASS; production NO-GO.**

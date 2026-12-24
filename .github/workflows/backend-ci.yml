@@ -1,4 +1,4 @@
-name: Backend and Agent CI
+name: Backend, Agent, RAG and MCP CI
 on:
   push:
   pull_request:
@@ -39,14 +39,17 @@ jobs:
           docker compose run --rm --no-deps --build provision-runtime
           docker compose run --rm --no-deps --build migrate alembic upgrade 0001_foundation
           docker compose run --rm --no-deps --build seed
+          docker compose run --rm --no-deps migrate alembic upgrade 0002_agent_runtime
+          docker compose run --rm --no-deps migrate alembic upgrade head
+          docker compose run --rm --no-deps migrate alembic downgrade 0002_agent_runtime
       - name: Upgrade populated v0.2 DB, start backend
-        run: docker compose up -d --build --wait --wait-timeout 180 backend
+        run: docker compose up -d --build --wait --wait-timeout 180 backend mcp
       - name: PostgreSQL and RLS tests
         run: docker compose run --rm --build test
       - name: Start background worker
-        run: docker compose up -d --build worker
+        run: docker compose up -d --build worker ingestion
       - name: Verify actual HTTP Agent Run and worker
-        run: docker compose run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q tests/integration/test_agent_postgres.py -k test_live_agent_http_worker
+        run: docker compose run --rm --no-deps -e RUN_LIVE_AGENT_TESTS=1 test python -m pytest -q -s tests/integration -k 'test_live_agent_http_worker or test_live_consult'
       - name: Verify actual HTTP readiness
         run: curl --fail --silent --show-error http://127.0.0.1:8000/health/ready
       - name: Show service status

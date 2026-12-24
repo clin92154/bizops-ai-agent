@@ -13,14 +13,16 @@ from app.modules.identity.router import router as identity_router
 from app.modules.analytics.router import router as analytics_router
 
 from app.modules.agent.router import router as agent_router
+from app.modules.knowledge.router import router as knowledge_router
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="BizOps AI Agent Foundation", version="0.3.0",
+app = FastAPI(title="BizOps AI RAG and MCP Foundation", version="0.4.0",
               responses={422: {"model": ErrorEnvelope}, 500: {"model": ErrorEnvelope},
                          503: {"model": ErrorEnvelope}})
 app.include_router(identity_router, prefix="/api/v1")
 app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(agent_router, prefix="/api/v1")
+app.include_router(knowledge_router, prefix="/api/v1")
 
 
 @app.middleware("http")

@@ -9,10 +9,11 @@ x-runtime-config: &runtime-config
   IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
   READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
   RUNTIME_DB_PASSWORD: ${RUNTIME_DB_PASSWORD:?required}
+  MCP_SECRET: ${MCP_SECRET:?required}
   JWT_SECRET: ${JWT_SECRET:?required}
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: bizops_migrator
       POSTGRES_DB: ${DB_NAME:-bizops_dev}
@@ -34,6 +35,7 @@ services:
       <<: *db-config
       MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?required}
       RUNTIME_DB_PASSWORD: ${RUNTIME_DB_PASSWORD:?required}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?required}
     command: ["python", "-m", "scripts.provision_runtime"]
     depends_on:
       db: {condition: service_healthy}
@@ -78,6 +80,33 @@ services:
     restart: unless-stopped
     expose: ["9100"]
     networks: [internal]
+  mcp:
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?required}
+      READER_DB_PASSWORD: ${READER_DB_PASSWORD:?required}
+      MCP_SECRET: ${MCP_SECRET:?required}
+    command: ["uvicorn", "app.modules.knowledge.server:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+    networks: [internal]
+  ingestion:
+    build: {context: ./backend, target: runtime}
+    environment:
+      <<: *db-config
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?required}
+    command: ["python", "-m", "app.modules.knowledge.ingestion", "worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+    networks: [internal]
   seed:
     profiles: [tools]
     build: {context: ./backend, target: runtime}
@@ -95,12 +124,14 @@ services:
     build: {context: ./backend, target: test}
     environment:
       <<: *runtime-config
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?required}
       RUN_PG_TESTS: "1"
       DEMO_PASSWORD: ${DEMO_PASSWORD:?required}
       RUN_LIVE_AGENT_TESTS: "0"
     command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/integration"]
     depends_on:
       backend: {condition: service_healthy}
+      mcp: {condition: service_healthy}
     networks: [internal]
 volumes:
   pgdata:
